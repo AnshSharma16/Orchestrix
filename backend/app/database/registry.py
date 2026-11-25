@@ -28,4 +28,5 @@ __all__ = [
     "WorkflowExecution",
     "WorkflowNode",
     "Workspace",
+    "WorkflowVersion",
 ]

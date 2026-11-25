@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, String, Text, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -23,4 +23,10 @@ class Workflow(Base, UUIDMixin, TimestampMixin):
         ForeignKey("workspaces.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
+    )
+
+    published_version: Mapped[int | None] = mapped_column(
+        Integer,
+        nullable=True,
+        default=None,
     )
