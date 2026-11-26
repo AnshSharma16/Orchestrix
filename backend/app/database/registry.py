@@ -18,6 +18,7 @@ from app.models import (
     WorkflowNode,
     Workspace,
 )
+from app.models.workflow_version import WorkflowVersion
 
 __all__ = [
     "Base",
@@ -27,6 +28,6 @@ __all__ = [
     "WorkflowEdge",
     "WorkflowExecution",
     "WorkflowNode",
-    "Workspace",
     "WorkflowVersion",
+    "Workspace",
 ]

@@ -1,7 +1,7 @@
 
 from uuid import UUID
 
-from sqlalchemy import ForeignKey, Integer, JSON, UniqueConstraint
+from sqlalchemy import JSON, ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base

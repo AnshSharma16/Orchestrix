@@ -1,7 +1,9 @@
 import enum
 from uuid import UUID
-from sqlalchemy import Enum, ForeignKey, JSON
+
+from sqlalchemy import JSON, Enum, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.database.base import Base
 from app.database.mixins import TimestampMixin, UUIDMixin
 
@@ -22,7 +24,7 @@ class WorkflowExecution(Base, UUIDMixin, TimestampMixin):
         index=True,
     )
 
-    workflow_version_id: Mapped[UUID | None] = mapped_column(
+    workflow_version_id: Mapped[UUID] = mapped_column(
         ForeignKey("workflow_versions.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,

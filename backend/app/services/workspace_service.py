@@ -2,12 +2,12 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import AuthorizationError, ResourceNotFoundError
 from app.models.user import User
 from app.models.workspace import Workspace
 from app.repositories.workspace_repository import WorkspaceRepository
 from app.schemas.workspace import WorkspaceCreate
-from app.core.exceptions import AuthorizationError
-from app.core.exceptions import ResourceNotFoundError
+
 
 class WorkspaceService:
     def __init__(self, session: AsyncSession) -> None:

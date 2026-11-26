@@ -1,7 +1,9 @@
+from uuid import uuid4
+
 import pytest
 from fastapi import HTTPException
 from jose import jwt
-from uuid import uuid4
+
 from app.core.config import settings
 from app.core.jwt import create_access_token
 from app.dependencies.auth import get_current_user

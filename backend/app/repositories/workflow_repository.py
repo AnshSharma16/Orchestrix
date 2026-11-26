@@ -43,3 +43,11 @@ class WorkflowRepository:
         )
 
         return list(result.scalars().all())
+
+    async def get_by_id_for_update(self, workflow_id: UUID) -> Workflow | None:
+        result = await self.session.execute(
+            select(Workflow)
+            .where(Workflow.id == workflow_id)
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()

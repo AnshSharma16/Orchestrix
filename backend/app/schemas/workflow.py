@@ -23,3 +23,13 @@ class WorkflowResponse(BaseModel):
     workspace_id: UUID
     created_at: datetime
     updated_at: datetime
+
+
+class WorkflowVersionResponse(BaseModel):
+    id: UUID
+    workflow_id: UUID
+    version_number: int
+    graph_snapshot: dict
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

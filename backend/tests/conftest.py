@@ -168,7 +168,7 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     if engine is not None:
         try:
             engine.sync_engine.dispose(close=False)
-        except Exception:  # noqa: BLE001 - cleanup must never change the test result
+        except Exception:  # noqa: BLE001, S110 - cleanup must never change the test result
             pass
 
 

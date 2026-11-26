@@ -1,4 +1,6 @@
-from sqlalchemy import ForeignKey, JSON, String
+from uuid import UUID
+
+from sqlalchemy import JSON, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -8,7 +10,7 @@ from app.database.mixins import TimestampMixin, UUIDMixin
 class WorkflowNode(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "workflow_nodes"
 
-    workflow_id: Mapped[str] = mapped_column(
+    workflow_id: Mapped[UUID] = mapped_column(
         ForeignKey("workflows.id", ondelete="CASCADE"),
         nullable=False,
         index=True,

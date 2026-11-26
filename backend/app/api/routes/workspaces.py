@@ -9,7 +9,6 @@ from app.models.user import User
 from app.schemas.workspace import WorkspaceCreate, WorkspaceResponse
 from app.services.workspace_service import WorkspaceService
 
-
 router = APIRouter(
     prefix="/workspaces",
     tags=["Workspaces"],

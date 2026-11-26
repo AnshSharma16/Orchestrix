@@ -2,6 +2,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import AuthorizationError, ResourceNotFoundError
 from app.models.user import User
 from app.models.workflow_edge import WorkflowEdge
 from app.repositories.workflow_edge_repository import WorkflowEdgeRepository
@@ -9,8 +10,7 @@ from app.repositories.workflow_node_repository import WorkflowNodeRepository
 from app.repositories.workflow_repository import WorkflowRepository
 from app.repositories.workspace_repository import WorkspaceRepository
 from app.schemas.workflow_edge import WorkflowEdgeCreate
-from app.core.exceptions import AuthorizationError
-from app.core.exceptions import ResourceNotFoundError
+
 
 class WorkflowEdgeService:
     def __init__(self, session: AsyncSession) -> None:

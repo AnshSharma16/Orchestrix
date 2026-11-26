@@ -3,10 +3,11 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import DuplicateEmailError
 from app.core.security import verify_password
 from app.schemas.user import UserCreate
 from app.services.auth_service import AuthService
-from app.core.exceptions import DuplicateEmailError
+
 
 @pytest.mark.asyncio
 async def test_register_user(db_session: AsyncSession):

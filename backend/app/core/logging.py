@@ -9,10 +9,11 @@ import logging
 import re
 import sys
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime, timezone
-from typing import Any, Iterator
+from typing import Any
 
 __all__ = ["configure_logging", "get_logger", "log_context"]
 

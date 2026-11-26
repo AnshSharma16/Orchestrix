@@ -12,7 +12,6 @@ from app.schemas.workflow_edge import (
 )
 from app.services.workflow_edge_service import WorkflowEdgeService
 
-
 router = APIRouter(
     prefix="/workflows/{workflow_id}/edges",
     tags=["Workflow Edges"],

@@ -1,9 +1,10 @@
-from sqlalchemy import ForeignKey, String, Text, Integer
+from uuid import UUID
+
+from sqlalchemy import ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
 from app.database.mixins import TimestampMixin, UUIDMixin
-from uuid import UUID
 
 
 class Workflow(Base, UUIDMixin, TimestampMixin):

@@ -1,7 +1,7 @@
 import enum
 from uuid import UUID
 
-from sqlalchemy import Enum, ForeignKey, JSON, Text
+from sqlalchemy import JSON, Enum, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -27,13 +27,33 @@ class NodeExecution(Base, UUIDMixin, TimestampMixin):
         index=True,
     )
 
-    node_id: Mapped[UUID] = mapped_column(
+    node_id: Mapped[UUID | None] = mapped_column(
         ForeignKey(
             "workflow_nodes.id",
-            ondelete="CASCADE",
+            ondelete="SET NULL",
         ),
+        nullable=True,
+        index=True,
+    )
+
+    node_snapshot_id: Mapped[UUID] = mapped_column(
         nullable=False,
         index=True,
+    )
+
+    node_name: Mapped[str | None] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
+    node_type: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+    )
+
+    node_config: Mapped[dict | None] = mapped_column(
+        JSON,
+        nullable=True,
     )
 
     status: Mapped[NodeExecutionStatus] = mapped_column(

@@ -1,8 +1,9 @@
-from sqlalchemy import Boolean,String
+from sqlalchemy import Boolean, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
 from app.database.mixins import TimestampMixin, UUIDMixin
+
 
 class User(Base, UUIDMixin, TimestampMixin):
     __tablename__ = "users"

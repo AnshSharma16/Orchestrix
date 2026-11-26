@@ -12,7 +12,6 @@ from app.schemas.workflow_node import (
 )
 from app.services.workflow_node_service import WorkflowNodeService
 
-
 router = APIRouter(
     prefix="/workflows/{workflow_id}/nodes",
     tags=["Workflow Nodes"],

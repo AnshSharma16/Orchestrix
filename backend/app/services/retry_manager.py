@@ -1,4 +1,5 @@
-import random 
+import random
+
 
 class RetryManager:
     def __init__(

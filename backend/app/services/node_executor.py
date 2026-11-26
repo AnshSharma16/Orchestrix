@@ -1,8 +1,8 @@
 from typing import Any
 
 from app.adapters.factory import AdapterFactory
-from app.models.workflow_node import WorkflowNode
 from app.core.logging import get_logger
+from app.models.workflow_node import WorkflowNode
 
 logger = get_logger(__name__)
 
