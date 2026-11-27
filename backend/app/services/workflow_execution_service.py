@@ -113,6 +113,7 @@ class WorkflowExecutionService:
     async def _execute_workflow(
         self,
         execution_id: UUID,
+        worker_id: str | None = None,
     ) -> None:
 
         execution = await self.execution_repository.get_by_id(
@@ -122,8 +123,17 @@ class WorkflowExecutionService:
         if execution is None:
             return
 
-        if execution.status != ExecutionStatus.PENDING:
-            return
+        if worker_id is None:
+            if execution.status != ExecutionStatus.PENDING:
+                return
+
+            execution.status = ExecutionStatus.RUNNING
+        else:
+            if (
+                execution.status != ExecutionStatus.RUNNING
+                or execution.claimed_by != worker_id
+            ):
+                return
 
         logger.info(
             "Workflow execution started",
@@ -132,16 +142,6 @@ class WorkflowExecutionService:
                 "workflow_id": str(execution.workflow_id),
             },
         )
-
-
-
-        execution.status = ExecutionStatus.RUNNING
-
-        await self.execution_repository.update_status(
-            execution,
-            ExecutionStatus.RUNNING,
-        )
-
 
         try:
             version = await self.version_repository.get_by_id(
@@ -177,12 +177,6 @@ class WorkflowExecutionService:
                 for edge in snapshot["edges"]
             ]
 
-            execution.status = ExecutionStatus.RUNNING
-
-            await self.execution_repository.update_status(
-                execution,
-                ExecutionStatus.RUNNING,
-            )
 
             target_node_ids = {
                 edge.target_node_id
@@ -380,6 +374,10 @@ class WorkflowExecutionService:
                 "workflow_id": str(execution.workflow_id),
             },
         )
+
+        execution.claimed_by = None
+        execution.lease_expires_at = None
+        execution.heartbeat_at = None
 
         await self.execution_repository.update_status(
             execution,

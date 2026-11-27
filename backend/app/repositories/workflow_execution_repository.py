@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from sqlalchemy import select
@@ -35,6 +36,41 @@ class WorkflowExecutionRepository:
         )
 
         return result.scalar_one_or_none()
+
+    async def claim_next(
+        self,
+        worker_id: str,
+        lease_seconds: int,
+    ) -> WorkflowExecution | None:
+        result = await self.session.execute(
+            select(WorkflowExecution)
+            .where(
+                WorkflowExecution.status == ExecutionStatus.PENDING
+            )
+            .order_by(WorkflowExecution.created_at.asc())
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        )
+
+        execution = result.scalar_one_or_none()
+
+        if execution is None:
+            return None
+
+        now = datetime.now(timezone.utc)
+
+        execution.status = ExecutionStatus.RUNNING
+        execution.claimed_by = worker_id
+        execution.heartbeat_at = now
+        execution.lease_expires_at = now + timedelta(
+            seconds=lease_seconds
+        )
+        execution.job_attempts += 1
+
+        await self.session.flush()
+
+        return execution
+
 
     async def update_status(
         self,

@@ -1,7 +1,8 @@
 import enum
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import JSON, Enum, ForeignKey
+from sqlalchemy import JSON, DateTime, Enum, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
@@ -49,4 +50,25 @@ class WorkflowExecution(Base, UUIDMixin, TimestampMixin):
 
     error_message: Mapped[str | None] = mapped_column(
         nullable=True,
+    )
+
+    claimed_by: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
+    lease_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        index=True,
+    )
+
+    heartbeat_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    job_attempts: Mapped[int] = mapped_column(
+        default=0,
+        nullable=False,
     )
