@@ -1,32 +1,30 @@
-# AI Workflow Automation Platform
+# Orchestrix — Backend Workflow Automation Engine
 
-A backend workflow automation platform built with FastAPI, PostgreSQL, SQLAlchemy 2.0, and Docker.
+Orchestrix is a backend workflow automation engine built with **Python, FastAPI, PostgreSQL, and SQLAlchemy 2.0**.
 
-The system allows users to create workflows composed of connected nodes, validate workflow graphs, execute workflows asynchronously, track individual node executions, handle retries, and retrieve execution history.
+It allows authenticated users to create workflows as directed graphs, connect nodes, validate and publish workflow versions, and execute published workflows through a database-backed background worker.
+
+Workflow executions and individual node results are persisted in PostgreSQL for execution tracking and history.
 
 ## Features
 
-- JWT-based authentication
+- JWT-based authentication and authorization
 - User and workspace management
-- Workspace-based authorization
-- Workflow creation and management
-- Workflow nodes and edges
+- Workflow, node, and edge management
 - Directed graph validation
 - Conditional branching
-- Webhook node support
-- LLM node support
-- Condition node support
+- Workflow publishing with immutable version snapshots
 - Asynchronous workflow execution
-- Background execution
+- PostgreSQL-backed execution queue
+- Separate worker process for job execution
+- Job claiming using PostgreSQL row locking (`SKIP LOCKED`)
+- Expired job recovery and maximum job-attempt handling
 - Per-node execution tracking
-- Workflow execution history
-- Node execution history
-- Retry handling with exponential backoff and jitter
-- Execution lifecycle protection
-- PostgreSQL persistence
-- SQLAlchemy 2.0 async ORM
+- Node retry handling with exponential backoff and jitter
+- Webhook and LLM adapters
+- Execution and node execution history
+- SQLAlchemy asynchronous ORM
 - Alembic database migrations
-- Dockerized API and PostgreSQL
 - Automated tests with pytest
 
 ## Tech Stack
@@ -35,470 +33,397 @@ The system allows users to create workflows composed of connected nodes, validat
 |---|---|
 | Language | Python 3.10 |
 | API Framework | FastAPI |
-| Server | Uvicorn |
-| Database | PostgreSQL 16 |
+| ASGI Server | Uvicorn |
+| Database | PostgreSQL |
 | ORM | SQLAlchemy 2.0 |
 | Validation | Pydantic v2 |
 | Migrations | Alembic |
 | Authentication | JWT |
-| Testing | pytest / pytest-asyncio |
-| Containerization | Docker / Docker Compose |
+| Async Processing | AsyncIO |
+| Testing | pytest, pytest-asyncio |
+| HTTP Client | HTTPX |
 
 ## Architecture
 
-The backend follows a layered architecture:
+Orchestrix follows a layered backend architecture.
 
 ```text
-Client
-  │
-  ▼
-FastAPI Router
-  │
-  ▼
-Service Layer
-  │
-  ▼
-Repository Layer
-  │
-  ▼
-PostgreSQL
+                 Client
+                   |
+                   v
+              FastAPI API
+                   |
+                   v
+              Service Layer
+                   |
+                   v
+             Repository Layer
+                   |
+                   v
+               PostgreSQL
 ```
 
-Workflow execution uses a separate execution and adapter flow:
+### Workflow execution architecture
 
 ```text
-Workflow Service
-      │
-      ▼
-Node Executor
-      │
-      ▼
-Adapter Factory
-      │
-      ▼
-Node Adapter
-      │
-      ▼
-External Integration
+       Client submits execution
+                   |
+                   v
+             FastAPI API
+                   |
+                   v
+        Create PENDING execution
+                   |
+                   v
+              PostgreSQL
+             Job Queue
+                   |
+                   v
+            Background Worker
+                   |
+                   v
+          Claim pending execution
+                   |
+                   v
+         Workflow Execution Engine
+                   |
+                   v
+             Node Executor
+                   |
+                   v
+             Adapter Factory
+                   |
+                   v
+          Node Adapter Execution
+                   |
+                   v
+          Persist execution result
 ```
 
-The architecture separates HTTP handling, business logic, database access, workflow execution, and external integrations.
+The API and worker run as separate processes. PostgreSQL acts as the durable job queue.
 
 ## Workflow Model
 
-A workflow is represented as a directed graph containing nodes and edges.
+A workflow is represented as a directed graph consisting of nodes and edges.
+
+- Nodes represent individual units of work.
+- Edges define connections and execution order.
+- Condition nodes support branching.
+- Graph validation checks workflow structure before publishing.
 
 Example:
 
 ```text
-Trigger
-   │
-   ▼
-Node A
-   │
-   ▼
-Condition
-  ├──────── true ────────► Node B
-  │
-  └──────── false ───────► Node C
+             Start
+               |
+               v
+             Task A
+               |
+               v
+            Condition
+             /     \
+          True     False
+           |         |
+           v         v
+         Task B    Task C
 ```
 
-Nodes represent individual units of work.
+## Immutable Workflow Versioning
 
-Edges define the relationship and execution flow between nodes.
+Publishing a workflow creates a versioned snapshot of its graph.
 
-Before execution, the workflow graph is validated to ensure that the execution structure is valid.
+Each execution references a published workflow version rather than relying on the current editable workflow graph.
 
-## Workflow Execution
+This provides:
 
-When a workflow is executed, an execution record is created and individual node executions are tracked separately.
+- Version-specific execution
+- Consistent workflow definitions during execution
+- Historical workflow snapshots
+- Protection against subsequent edits changing an existing execution's graph
 
-The workflow execution lifecycle is:
+Node execution records also retain node snapshot information so execution history does not depend entirely on live workflow nodes.
+
+## Execution Lifecycle
+
+Workflow executions follow this lifecycle:
 
 ```text
 PENDING
-   │
-   ▼
+   |
+   v
 RUNNING
-   │
-   ▼
-SUCCESS
+   |
+   +------> SUCCESS
+   |
+   +------> FAILED
 ```
 
-Failed executions follow:
+When a client submits an execution:
 
-```text
-PENDING
-   │
-   ▼
-RUNNING
-   │
-   ▼
-FAILED
-```
+1. The API creates a `PENDING` execution record.
+2. The API returns HTTP `202 Accepted`.
+3. The worker claims a pending execution.
+4. The workflow engine executes the published snapshot.
+5. Execution and node results are persisted in PostgreSQL.
 
-Execution lifecycle protection prevents an execution that is already in a terminal or active state from being executed again.
+## Worker and Job Recovery
 
-For example, an execution that is already:
+The worker continuously polls PostgreSQL for pending executions.
 
-```text
-RUNNING
-SUCCESS
-FAILED
-```
+Job claiming uses row-level locking with `FOR UPDATE SKIP LOCKED`, helping prevent multiple workers from claiming the same pending job.
 
-will not be started again by the workflow execution handler.
+The worker also checks for expired execution leases:
 
-## Node Execution Tracking
+- Jobs with remaining attempts are returned to `PENDING`.
+- Jobs that have exhausted their maximum attempts are marked `FAILED`.
 
-Each workflow node execution is tracked independently.
-
-Node execution records contain information such as:
-
-- Execution status
-- Attempt count
-- Error information
-- Execution result
-- Associated workflow execution
-- Associated workflow node
-
-This allows individual node execution history to be inspected separately from the overall workflow execution.
-
-## Conditional Branching
-
-Condition nodes can evaluate workflow data and determine which branch should execute.
-
-Example:
-
-```text
-Input
-  │
-  ▼
-Condition
-  │
-  ├── condition = true  ──► Node A
-  │
-  └── condition = false ─► Node B
-```
-
-This allows workflow execution to follow different paths based on runtime data.
+This provides basic recovery when a worker stops before completing a claimed job.
 
 ## Retry Handling
 
 Node execution supports retry handling through a dedicated retry manager.
 
-Current configuration:
+Default configuration:
 
-- Maximum attempts: `5`
-- Base delay: `0.5 seconds`
+- Maximum attempts: 5
+- Base delay: 0.5 seconds
 - Exponential backoff
-- Maximum delay: `30 seconds`
-- Jitter: `±25%`
+- Maximum delay: 30 seconds
+- Jitter: ±25%
 
-Example:
+Job recovery attempts and node retry attempts are separate mechanisms.
 
-```text
-Attempt 1
-   │
-   └── failure
-          │
-          ▼
-Attempt 2
-   │
-   └── failure
-          │
-          ▼
-Attempt 3
-   │
-   └── success
-```
+## Authentication and Authorization
 
-If a node continues to fail after the maximum number of attempts, the node execution is marked as `FAILED` and the workflow execution is also marked as `FAILED`.
-
-## Authentication & Authorization
-
-Protected API endpoints use JWT authentication.
-
-The authentication flow is:
-
-```text
-Request
-   │
-   ▼
-JWT Validation
-   │
-   ▼
-Current User
-   │
-   ▼
-Authorization / Ownership Check
-   │
-   ▼
-Service Layer
-   │
-   ▼
-Repository Layer
-```
+Protected endpoints use JWT authentication.
 
 Workspace-owned resources are checked against the authenticated user before access is granted.
 
-This prevents users from accessing or executing resources belonging to another user.
+Authentication endpoints:
 
-Authentication endpoints remain publicly accessible where required for registration and login.
+- `POST /auth/register`
+- `POST /auth/login`
+
+## API Endpoints
+
+The API exposes the following route groups.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/auth/register` | Register a user |
+| POST | `/auth/login` | Authenticate and obtain JWT |
+| GET | `/health` | Health check |
+| POST | `/workspaces` | Create workspace |
+| GET | `/workspaces` | List user workspaces |
+| GET | `/workspaces/{workspace_id}` | Retrieve workspace |
+| POST | `/workspaces/{workspace_id}/workflows` | Create workflow |
+| GET | `/workspaces/{workspace_id}/workflows` | List workflows |
+| POST | `/workspaces/{workspace_id}/workflows/{workflow_id}/publish` | Publish workflow |
+| POST | `/workflows/{workflow_id}/nodes` | Create node |
+| GET | `/workflows/{workflow_id}/nodes` | List nodes |
+| POST | `/workflows/{workflow_id}/edges` | Create edge |
+| GET | `/workflows/{workflow_id}/edges` | List edges |
+| POST | `/workflows/{workflow_id}/executions` | Submit execution |
+| GET | `/workflows/{workflow_id}/executions` | List executions |
+| GET | `/workflows/{workflow_id}/executions/{execution_id}` | Retrieve execution |
+| GET | `/workflows/{workflow_id}/executions/{execution_id}/nodes` | List node executions |
+
+Interactive API documentation is available through Swagger UI.
 
 ## Project Structure
 
 ```text
-ai-workflow-platform/
-│
+Orchestrix/
+|
 ├── backend/
-│   │
 │   ├── app/
 │   │   ├── adapters/
-│   │   │   └── ...
-│   │   │
+│   │   ├── api/
+│   │   │   └── routes/
 │   │   ├── core/
-│   │   │   └── ...
-│   │   │
+│   │   ├── database/
 │   │   ├── dependencies/
-│   │   │   └── ...
-│   │   │
 │   │   ├── models/
-│   │   │   └── ...
-│   │   │
 │   │   ├── repositories/
-│   │   │   └── ...
-│   │   │
-│   │   ├── routes/
-│   │   │   └── ...
-│   │   │
 │   │   ├── schemas/
-│   │   │   └── ...
-│   │   │
 │   │   ├── services/
-│   │   │   └── ...
-│   │   │
-│   │   └── main.py
+│   │   ├── main.py
+│   │   └── worker.py
 │   │
 │   ├── alembic/
 │   │   └── versions/
-│   │
 │   ├── tests/
-│   │   └── ...
-│   │
-│   ├── Dockerfile
-│   ├── docker-compose.yml
-│   ├── requirements.txt
+│   ├── .env.example
 │   ├── alembic.ini
-│   └── .env
+│   ├── requirements.txt
+│   └── Dockerfile
 │
+├── ai-workflow-platform/
+├── .gitignore
 └── README.md
 ```
 
-## Database
-
-The application uses PostgreSQL as its primary database.
-
-SQLAlchemy 2.0's asynchronous API is used for database access.
-
-Database schema changes are managed through Alembic migrations.
-
-The Docker Compose setup contains:
-
-```text
-API Container
-     │
-     │ PostgreSQL connection
-     ▼
-PostgreSQL Container
-```
-
-Inside the Docker Compose network, the API connects to PostgreSQL using the database service name rather than `localhost`.
-
-## Running the Application
+## Local Setup
 
 ### Prerequisites
 
-- Docker
-- Docker Compose
+- Python 3.10
+- PostgreSQL
 - Git
 
-### Clone the Repository
+### 1. Clone the repository
 
-```bash
-git clone <your-repository-url>
-cd ai-workflow-platform/backend
+```powershell
+git clone https://github.com/AnshSharma16/Orchestrix.git
+cd Orchestrix
 ```
 
-### Environment Variables
+### 2. Create a virtual environment
 
-Create a `.env` file in the backend directory:
+```powershell
+cd backend
+
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+### 4. Configure environment variables
+
+Create your local `.env` file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configure the database connection and secret key in `backend/.env`.
+
+Example:
 
 ```env
-DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:5433/ai_workflow_db
-SECRET_KEY=<your-secret-key>
+APP_ENV=development
+DEBUG=false
+
+DATABASE_URL=postgresql+asyncpg://postgres:password@localhost:5432/orchestrix
+DATABASE_SYNC_URL=postgresql+psycopg://postgres:password@localhost:5432/orchestrix
+
+SECRET_KEY=replace_with_a_long_random_secret
 ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=30
-DEBUG=true
 ```
 
-Do not commit the `.env` file or expose the actual `SECRET_KEY`.
+For tests, configure `TEST_DATABASE_URL` to point to a separate disposable PostgreSQL test database. Never point the test configuration at your development database.
 
-### Start the Application
+### 5. Apply database migrations
 
-Build and start the containers:
-
-```bash
-docker compose up --build
-```
-
-The API will be available at:
-
-```text
-http://localhost:8000
-```
-
-## API Documentation
-
-FastAPI automatically generates interactive API documentation.
-
-Swagger UI:
-
-```text
-http://localhost:8000/docs
-```
-
-OpenAPI schema:
-
-```text
-http://localhost:8000/openapi.json
-```
-
-The Swagger UI can be used to inspect and interact with the available API endpoints.
-
-## Database Migrations
-
-Check the current migration:
-
-```bash
-alembic current
-```
-
-Apply all pending migrations:
-
-```bash
+```powershell
 alembic upgrade head
 ```
 
-Create a new migration:
+### 6. Start the API
 
-```bash
-alembic revision --autogenerate -m "describe change"
+```powershell
+uvicorn app.main:app --reload
 ```
+
+API base URL:
+
+```text
+http://127.0.0.1:8000
+```
+
+Swagger documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 7. Start the worker
+
+Open a second PowerShell terminal, activate the same virtual environment, and navigate to the backend directory.
+
+```powershell
+.venv\Scripts\Activate.ps1
+python -m app.worker
+```
+
+Keep the worker process running while submitting workflow executions.
 
 ## Running Tests
 
-Run the complete test suite:
+Run the test suite from the backend directory:
 
-```bash
+```powershell
 python -m pytest -q
 ```
 
-The test suite covers core workflow execution behavior, including:
+Run lint checks:
 
-- Workflow execution
-- Node execution
-- Successful node execution
-- Conditional execution
-- Execution lifecycle protection
-- Workflow execution history
-- Node execution history
-- Authorization
-- Retry behavior
-- Retry success
-- Retry exhaustion
-- Failure handling
+```powershell
+ruff check app tests
+```
+
+Check formatting:
+
+```powershell
+ruff format --check app tests
+```
 
 ## Design Principles
 
 ### Separation of Concerns
 
-HTTP handling, business logic, persistence, workflow execution, and external integrations are kept separate.
+HTTP routing, business logic, persistence, execution, and integrations are separated into dedicated layers.
 
 ### Repository Pattern
 
-Database operations are isolated inside repository classes.
-
-Services interact with repositories instead of embedding database access throughout the application.
+Database operations are isolated in repository classes.
 
 ### Service Layer
 
-Business logic is handled by service classes.
+Workflow management, validation, authorization, and execution logic are handled by service classes.
 
-This includes workflow execution, authorization checks, execution state management, and retry handling.
+### Adapter Pattern
 
-### Adapter Layer
+Node integrations are isolated behind adapter classes and selected through an adapter factory.
 
-External node integrations are isolated behind adapters.
+### Persistent Execution State
 
-The adapter factory selects the appropriate adapter based on the node type.
+Workflow execution state and node execution results are stored in PostgreSQL.
 
-### Dependency Injection
+### Immutable Execution Snapshots
 
-FastAPI dependency injection is used for database sessions, authentication, and request-scoped dependencies.
-
-### Explicit Execution State
-
-Workflow and node execution state is persisted in the database.
-
-This allows execution history to be queried and prevents completed executions from being processed again.
-
-### Asynchronous I/O
-
-The application uses asynchronous database access and asynchronous execution components where appropriate.
+Published workflow versions provide a stable graph definition for each execution.
 
 ## Current Scope
 
-The project focuses on the backend workflow execution engine and its supporting infrastructure.
+Orchestrix focuses on backend workflow management and execution.
 
-The following are intentionally outside the current scope:
-
-- Frontend UI
-- Kubernetes
-- Redis
-- Celery
-- Elasticsearch
-- Microservice decomposition
-- Advanced observability infrastructure
-- Complex workflow scheduling
-
-The current implementation focuses on workflow management, graph execution, authorization, persistence, retries, testing, and containerized development.
+The current project does not aim to implement a full distributed workflow orchestration platform. Features such as Kubernetes deployment, Kafka, Celery, and complex distributed scheduling are outside the current scope.
 
 ## Project Status
 
-The following components are implemented:
+Implemented components include:
 
-- Authentication
-- JWT authorization
-- Workspace management
-- Workflow management
-- Workflow nodes
-- Workflow edges
-- Graph validation
+- Authentication and authorization
+- Workspace and workflow management
+- Workflow graph validation
+- Immutable workflow versioning
+- Node and edge management
 - Conditional branching
-- Workflow execution
-- Background execution
-- Retry handling
-- Node execution tracking
-- Workflow execution history
-- Node execution history
-- PostgreSQL persistence
-- SQLAlchemy async ORM
-- Alembic migrations
-- Dockerized API
-- Dockerized PostgreSQL
+- PostgreSQL-backed job queue
+- Separate execution worker
+- Expired job recovery
+- Node retry handling
+- Execution history
+- Database migrations
 - Automated tests
 
 ## License
 
-This project is currently intended as a portfolio and engineering project.
+This project is intended as a portfolio and engineering project.
