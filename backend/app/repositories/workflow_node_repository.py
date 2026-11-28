@@ -26,9 +26,7 @@ class WorkflowNodeRepository:
         node_id: UUID,
     ) -> WorkflowNode | None:
         result = await self.session.execute(
-            select(WorkflowNode).where(
-                WorkflowNode.id == node_id
-            )
+            select(WorkflowNode).where(WorkflowNode.id == node_id)
         )
 
         return result.scalar_one_or_none()
@@ -39,9 +37,7 @@ class WorkflowNodeRepository:
     ) -> list[WorkflowNode]:
         result = await self.session.execute(
             select(WorkflowNode)
-            .where(
-                WorkflowNode.workflow_id == workflow_id
-            )
+            .where(WorkflowNode.workflow_id == workflow_id)
             .order_by(WorkflowNode.created_at.asc())
         )
 

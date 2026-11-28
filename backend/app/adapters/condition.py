@@ -4,7 +4,6 @@ from app.adapters.base import NodeAdapter
 
 
 class ConditionAdapter(NodeAdapter):
-
     async def execute(
         self,
         config: dict[str, Any],
@@ -33,9 +32,7 @@ class ConditionAdapter(NodeAdapter):
             result = expected in actual
 
         else:
-            raise ValueError(
-                f"Unsupported operator: {operator}"
-            )
+            raise ValueError(f"Unsupported operator: {operator}")
 
         return {
             "result": result,

@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy import select
@@ -25,9 +24,7 @@ class WorkflowVersionRepository:
         version_id: UUID,
     ) -> WorkflowVersion | None:
         result = await self.session.execute(
-            select(WorkflowVersion).where(
-                WorkflowVersion.id == version_id
-            )
+            select(WorkflowVersion).where(WorkflowVersion.id == version_id)
         )
         return result.scalar_one_or_none()
 

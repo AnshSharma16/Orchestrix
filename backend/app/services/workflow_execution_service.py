@@ -40,12 +40,14 @@ from app.services.retry_manager import RetryManager
 
 logger = get_logger(__name__)
 
+
 async def run_workflow_in_background(
     execution_id: UUID,
 ) -> None:
     async with AsyncSessionLocal() as db:
         service = WorkflowExecutionService(db)
         await service._execute_workflow(execution_id)
+
 
 class WorkflowExecutionService:
     def __init__(self, session: AsyncSession) -> None:
@@ -56,7 +58,7 @@ class WorkflowExecutionService:
         self.execution_repository = WorkflowExecutionRepository(session)
         self.node_execution_repository = NodeExecutionRepository(session)
         self.node_executor = NodeExecutor()
-        self.retry_manager=RetryManager()
+        self.retry_manager = RetryManager()
 
     async def start_execution(
         self,
@@ -65,39 +67,26 @@ class WorkflowExecutionService:
         input_data: dict | None = None,
     ) -> WorkflowExecution:
 
-        workflow = await self.workflow_repository.get_by_id(
-            workflow_id
-        )
+        workflow = await self.workflow_repository.get_by_id(workflow_id)
 
         if workflow is None:
             raise ResourceNotFoundError("Workflow not found")
 
-        workspace = await self.workspace_repository.get_by_id(
-            workflow.workspace_id
-        )
+        workspace = await self.workspace_repository.get_by_id(workflow.workspace_id)
 
         if workspace is None:
             raise ResourceNotFoundError("Workspace not found")
 
         if workspace.user_id != current_user.id:
-            raise AuthorizationError(
-                "You are not allowed to execute this workflow"
-            )
+            raise AuthorizationError("You are not allowed to execute this workflow")
 
         if workflow.published_version is None:
-            raise WorkflowExecutionError(
-                "Workflow must be published before execution"
-            )
+            raise WorkflowExecutionError("Workflow must be published before execution")
 
         version = await self.version_repository.get_latest(workflow_id)
 
-        if (
-            version is None
-            or version.version_number != workflow.published_version
-        ):
-            raise WorkflowExecutionError(
-                "Published workflow version not found"
-            )
+        if version is None or version.version_number != workflow.published_version:
+            raise WorkflowExecutionError("Published workflow version not found")
 
         execution = WorkflowExecution(
             workflow_id=workflow_id,
@@ -116,9 +105,7 @@ class WorkflowExecutionService:
         worker_id: str | None = None,
     ) -> None:
 
-        execution = await self.execution_repository.get_by_id(
-        execution_id
-    )
+        execution = await self.execution_repository.get_by_id(execution_id)
 
         if execution is None:
             return
@@ -149,9 +136,7 @@ class WorkflowExecutionService:
             )
 
             if version is None:
-                raise WorkflowExecutionError(
-                    "Published workflow version not found"
-                )
+                raise WorkflowExecutionError("Published workflow version not found")
 
             snapshot = version.graph_snapshot
 
@@ -177,17 +162,9 @@ class WorkflowExecutionService:
                 for edge in snapshot["edges"]
             ]
 
+            target_node_ids = {edge.target_node_id for edge in edges}
 
-            target_node_ids = {
-                edge.target_node_id
-                for edge in edges
-            }
-
-            start_nodes = [
-                node
-                for node in nodes
-                if node.id not in target_node_ids
-            ]
+            start_nodes = [node for node in nodes if node.id not in target_node_ids]
 
             if len(start_nodes) != 1:
                 raise WorkflowExecutionError(
@@ -198,7 +175,6 @@ class WorkflowExecutionService:
             current_data = execution.input_data or {}
 
             while current_node:
-
                 node_input = current_data
 
                 node_execution = NodeExecution(
@@ -210,13 +186,10 @@ class WorkflowExecutionService:
                     node_config=current_node.config,
                     status=NodeExecutionStatus.PENDING,
                     input_data=node_input,
-
                 )
 
-                node_execution = (
-                    await self.node_execution_repository.create(
-                        node_execution
-                    )
+                node_execution = await self.node_execution_repository.create(
+                    node_execution
                 )
 
                 await self.node_execution_repository.update_status(
@@ -224,12 +197,10 @@ class WorkflowExecutionService:
                     NodeExecutionStatus.RUNNING,
                 )
 
-                attempt =1
+                attempt = 1
 
                 while True:
-
                     try:
-
                         logger.info(
                             "Node execution started",
                             extra={
@@ -265,7 +236,7 @@ class WorkflowExecutionService:
 
                     except Exception as exc:
                         if self.retry_manager.should_retry(attempt):
-                            delay=self.retry_manager.get_delay(attempt)
+                            delay = self.retry_manager.get_delay(attempt)
                             logger.warning(
                                 "Node execution failed, retrying",
                                 extra={
@@ -278,8 +249,8 @@ class WorkflowExecutionService:
                                 },
                             )
                             await asyncio.sleep(delay)
-                            attempt+=1
-                            node_execution.attempt=attempt
+                            attempt += 1
+                            node_execution.attempt = attempt
                             continue
 
                         await self.node_execution_repository.update_status(
@@ -301,9 +272,7 @@ class WorkflowExecutionService:
                         raise
 
                 outgoing_edges = [
-                    edge
-                    for edge in edges
-                    if edge.source_node_id == current_node.id
+                    edge for edge in edges if edge.source_node_id == current_node.id
                 ]
 
                 if not outgoing_edges:
@@ -311,26 +280,16 @@ class WorkflowExecutionService:
                     break
 
                 if current_node.node_type == "condition":
-
-                    branch = (
-                        "true"
-                        if output_data.get("result") is True
-                        else "false"
-                    )
+                    branch = "true" if output_data.get("result") is True else "false"
 
                     next_edge = next(
-                        (
-                            edge
-                            for edge in outgoing_edges
-                            if edge.branch == branch
-                        ),
+                        (edge for edge in outgoing_edges if edge.branch == branch),
                         None,
                     )
 
                     if next_edge is None:
                         raise WorkflowExecutionError(
-                            f"No '{branch}' branch found "
-                            "for condition node"
+                            f"No '{branch}' branch found for condition node"
                         )
 
                     # Condition decides the route,
@@ -344,11 +303,7 @@ class WorkflowExecutionService:
                     current_data = output_data
 
                 current_node = next(
-                    (
-                        node
-                        for node in nodes
-                        if node.id == next_edge.target_node_id
-                    ),
+                    (node for node in nodes if node.id == next_edge.target_node_id),
                     None,
                 )
 
@@ -356,24 +311,24 @@ class WorkflowExecutionService:
             execution.status = ExecutionStatus.SUCCESS
 
             logger.info(
-            "Workflow execution completed",
-            extra={
-                "execution_id": str(execution.id),
-                "workflow_id": str(execution.workflow_id),
-            },
-        )
+                "Workflow execution completed",
+                extra={
+                    "execution_id": str(execution.id),
+                    "workflow_id": str(execution.workflow_id),
+                },
+            )
 
         except Exception as exc:
             execution.status = ExecutionStatus.FAILED
             execution.error_message = str(exc)
 
             logger.exception(
-            "Workflow execution failed",
-            extra={
-                "execution_id": str(execution.id),
-                "workflow_id": str(execution.workflow_id),
-            },
-        )
+                "Workflow execution failed",
+                extra={
+                    "execution_id": str(execution.id),
+                    "workflow_id": str(execution.workflow_id),
+                },
+            )
 
         execution.claimed_by = None
         execution.lease_expires_at = None
@@ -387,81 +342,75 @@ class WorkflowExecutionService:
 
         return
 
-
     async def list_for_workflow(
         self,
-        workflow_id:UUID,
-        current_user:User,
-    )->list[WorkflowExecution]:
+        workflow_id: UUID,
+        current_user: User,
+    ) -> list[WorkflowExecution]:
 
-        workflow=await self.workflow_repository.get_by_id(workflow_id)
-
-        if workflow is None:
-           raise ResourceNotFoundError("Workflow not found")
-
-        workspace=await self.workspace_repository.get_by_id(workflow.workspace_id)
-
-        if workspace is None:
-            raise ResourceNotFoundError("Workspace not found")
-
-        if workspace.user_id!=current_user.id:
-            raise AuthorizationError("You're not authorised")
-
-        return await self.execution_repository.get_by_workflow_id(
-            workflow_id
-        )
-
-    async def get_execution(
-    self,
-    execution_id: UUID,
-    current_user: User,
-) -> WorkflowExecution:
-
-        execution=await self.execution_repository.get_by_id(execution_id)
-
-        if execution is None:
-            raise ResourceNotFoundError("Execution not found")
-
-        workflow=await self.workflow_repository.get_by_id(execution.workflow_id)
+        workflow = await self.workflow_repository.get_by_id(workflow_id)
 
         if workflow is None:
             raise ResourceNotFoundError("Workflow not found")
 
-        workspace=await self.workspace_repository.get_by_id(workflow.workspace_id)
+        workspace = await self.workspace_repository.get_by_id(workflow.workspace_id)
 
         if workspace is None:
             raise ResourceNotFoundError("Workspace not found")
 
-        if workspace.user_id!=current_user.id:
+        if workspace.user_id != current_user.id:
+            raise AuthorizationError("You're not authorised")
+
+        return await self.execution_repository.get_by_workflow_id(workflow_id)
+
+    async def get_execution(
+        self,
+        execution_id: UUID,
+        current_user: User,
+    ) -> WorkflowExecution:
+
+        execution = await self.execution_repository.get_by_id(execution_id)
+
+        if execution is None:
+            raise ResourceNotFoundError("Execution not found")
+
+        workflow = await self.workflow_repository.get_by_id(execution.workflow_id)
+
+        if workflow is None:
+            raise ResourceNotFoundError("Workflow not found")
+
+        workspace = await self.workspace_repository.get_by_id(workflow.workspace_id)
+
+        if workspace is None:
+            raise ResourceNotFoundError("Workspace not found")
+
+        if workspace.user_id != current_user.id:
             raise AuthorizationError("You're not authorised")
 
         return execution
 
-
     async def list_node_executions(
-    self,
-    execution_id: UUID,
-    current_user: User,
-) -> list[NodeExecution]:
+        self,
+        execution_id: UUID,
+        current_user: User,
+    ) -> list[NodeExecution]:
 
-        execution=await self.execution_repository.get_by_id(execution_id)
+        execution = await self.execution_repository.get_by_id(execution_id)
 
         if execution is None:
             raise ResourceNotFoundError("Execution not found")
 
-        workflow=await self.workflow_repository.get_by_id(execution.workflow_id)
+        workflow = await self.workflow_repository.get_by_id(execution.workflow_id)
 
         if workflow is None:
             raise ResourceNotFoundError("Workflow not found")
 
-        workspace=await self.workspace_repository.get_by_id(workflow.workspace_id)
+        workspace = await self.workspace_repository.get_by_id(workflow.workspace_id)
 
         if workspace is None:
             raise ResourceNotFoundError("Workspace not found")
 
-        if workspace.user_id!=current_user.id:
+        if workspace.user_id != current_user.id:
             raise AuthorizationError("You're not authorised")
 
-        return await self.node_execution_repository.get_by_execution_id(
-            execution_id
-        )
+        return await self.node_execution_repository.get_by_execution_id(execution_id)

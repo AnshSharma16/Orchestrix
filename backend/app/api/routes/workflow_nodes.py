@@ -57,5 +57,5 @@ async def list_nodes(
         workflow_id=workflow_id,
         current_user=current_user,
     )
-    
+
     return nodes

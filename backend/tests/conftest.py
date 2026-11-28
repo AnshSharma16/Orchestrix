@@ -156,7 +156,9 @@ def pytest_configure(config: pytest.Config) -> None:
         drivername="postgresql+psycopg"
     ).render_as_string(hide_password=False)
     os.environ["APP_ENV"] = "test"
-    os.environ["SECRET_KEY"] = "test-secret-key-not-for-production"  # never a shell value
+    os.environ["SECRET_KEY"] = (
+        "test-secret-key-not-for-production"  # never a shell value
+    )
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
@@ -220,7 +222,9 @@ def _verified_test_url() -> URL:
 
     alembic_config = Config(str(_BACKEND_DIR / "alembic.ini"))
     alembic_config.set_main_option("script_location", str(_BACKEND_DIR / "alembic"))
-    alembic_config.set_main_option("path_separator", "os")  # silences a deprecation warning
+    alembic_config.set_main_option(
+        "path_separator", "os"
+    )  # silences a deprecation warning
     expected_heads = set(ScriptDirectory.from_config(alembic_config).get_heads())
     if current_heads != expected_heads:
         pytest.fail(
@@ -236,7 +240,9 @@ def _verified_test_url() -> URL:
 def _test_engine(_verified_test_url: URL) -> AsyncEngine:
     # NullPool: no connection outlives its checkout, so it can never be bound
     # to a closed event loop (pytest-asyncio gives each test its own loop).
-    return create_async_engine(_verified_test_url, poolclass=NullPool, hide_parameters=True)
+    return create_async_engine(
+        _verified_test_url, poolclass=NullPool, hide_parameters=True
+    )
 
 
 async def _truncate_all_tables(engine: AsyncEngine) -> None:

@@ -8,13 +8,13 @@ class RetryManager:
         base_delay: float = 0.5,
         max_delay: float = 30.0,
         jitter: float = 0.25,
-    )-> None:
-        self.max_attempts=max_attempts
-        self.base_delay=base_delay
-        self.max_delay=max_delay
-        self.jitter=jitter
+    ) -> None:
+        self.max_attempts = max_attempts
+        self.base_delay = base_delay
+        self.max_delay = max_delay
+        self.jitter = jitter
 
-    def should_retry(self, attempt:int)->bool:
+    def should_retry(self, attempt: int) -> bool:
         return attempt < self.max_attempts
 
     def get_delay(self, attempt: int) -> float:
@@ -29,7 +29,3 @@ class RetryManager:
             delay - jitter_range,
             delay + jitter_range,
         )
-
-
-
-        

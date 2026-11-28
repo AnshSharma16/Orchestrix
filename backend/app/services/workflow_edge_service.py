@@ -16,8 +16,8 @@ class WorkflowEdgeService:
     def __init__(self, session: AsyncSession) -> None:
         self.edge_repository = WorkflowEdgeRepository(session)
         self.node_repository = WorkflowNodeRepository(session)
-        self.workspace_repository=WorkspaceRepository(session)
-        self.workflow_repository=WorkflowRepository(session)
+        self.workspace_repository = WorkspaceRepository(session)
+        self.workflow_repository = WorkflowRepository(session)
 
     async def create(
         self,
@@ -26,26 +26,22 @@ class WorkflowEdgeService:
         current_user: User,
     ) -> WorkflowEdge | None:
 
-        workflow=await self.workflow_repository.get_by_id(workflow_id)
+        workflow = await self.workflow_repository.get_by_id(workflow_id)
 
         if workflow is None:
             raise ResourceNotFoundError("Workflow not found")
-        
-        workspace=await self.workspace_repository.get_by_id(workflow.workspace_id)
+
+        workspace = await self.workspace_repository.get_by_id(workflow.workspace_id)
 
         if workspace is None:
             raise ResourceNotFoundError("Workspace not found")
-        
-        if workspace.user_id!=current_user.id:
+
+        if workspace.user_id != current_user.id:
             raise AuthorizationError("You're not authorised")
 
-        source_node = await self.node_repository.get_by_id(
-            data.source_node_id
-        )
+        source_node = await self.node_repository.get_by_id(data.source_node_id)
 
-        target_node = await self.node_repository.get_by_id(
-            data.target_node_id
-        )
+        target_node = await self.node_repository.get_by_id(data.target_node_id)
 
         if source_node is None or target_node is None:
             return None
@@ -71,21 +67,19 @@ class WorkflowEdgeService:
         self,
         workflow_id: UUID,
         current_user: User,
-    ) -> list[WorkflowEdge]|None:
+    ) -> list[WorkflowEdge] | None:
 
-        workflow=await self.workflow_repository.get_by_id(workflow_id)
+        workflow = await self.workflow_repository.get_by_id(workflow_id)
 
         if workflow is None:
             raise ResourceNotFoundError("Workflow not found")
-        
-        workspace=await self.workspace_repository.get_by_id(workflow.workspace_id)
+
+        workspace = await self.workspace_repository.get_by_id(workflow.workspace_id)
 
         if workspace is None:
             raise ResourceNotFoundError("Workspace not found")
-        
-        if workspace.user_id!=current_user.id:
+
+        if workspace.user_id != current_user.id:
             raise AuthorizationError("You're not authorised")
 
-        return await self.edge_repository.get_by_workflow_id(
-            workflow_id
-        )
+        return await self.edge_repository.get_by_workflow_id(workflow_id)

@@ -3,7 +3,6 @@ from typing import Any
 
 
 class NodeAdapter(ABC):
-
     @abstractmethod
     async def execute(
         self,

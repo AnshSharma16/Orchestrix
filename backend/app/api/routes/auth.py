@@ -27,6 +27,7 @@ async def register(
 
     return user
 
+
 @router.post(
     "/login",
     response_model=TokenResponse,

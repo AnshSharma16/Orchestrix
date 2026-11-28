@@ -23,9 +23,7 @@ class WorkflowRepository:
         workflow_id: UUID,
     ) -> Workflow | None:
         result = await self.session.execute(
-            select(Workflow).where(
-                Workflow.id == workflow_id
-            )
+            select(Workflow).where(Workflow.id == workflow_id)
         )
 
         return result.scalar_one_or_none()
@@ -36,9 +34,7 @@ class WorkflowRepository:
     ) -> list[Workflow]:
         result = await self.session.execute(
             select(Workflow)
-            .where(
-                Workflow.workspace_id == workspace_id
-            )
+            .where(Workflow.workspace_id == workspace_id)
             .order_by(Workflow.created_at.desc())
         )
 
@@ -46,8 +42,6 @@ class WorkflowRepository:
 
     async def get_by_id_for_update(self, workflow_id: UUID) -> Workflow | None:
         result = await self.session.execute(
-            select(Workflow)
-            .where(Workflow.id == workflow_id)
-            .with_for_update()
+            select(Workflow).where(Workflow.id == workflow_id).with_for_update()
         )
         return result.scalar_one_or_none()

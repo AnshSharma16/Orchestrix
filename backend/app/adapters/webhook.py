@@ -4,7 +4,6 @@ from app.adapters.base import NodeAdapter
 
 
 class WebhookAdapter(NodeAdapter):
-
     async def execute(
         self,
         config: dict[str, Any],

@@ -27,24 +27,18 @@ class WorkflowNodeService:
         current_user: User,
     ) -> WorkflowNode:
 
-        workflow = await self.workflow_repository.get_by_id(
-            workflow_id
-        )
+        workflow = await self.workflow_repository.get_by_id(workflow_id)
 
         if workflow is None:
             raise ResourceNotFoundError("Workflow not found")
 
-        workspace = await self.workspace_repository.get_by_id(
-            workflow.workspace_id
-        )
+        workspace = await self.workspace_repository.get_by_id(workflow.workspace_id)
 
         if workspace is None:
             raise ResourceNotFoundError("Workspace not found")
 
         if workspace.user_id != current_user.id:
-            raise AuthorizationError(
-                "You're not authorised"
-            )
+            raise AuthorizationError("You're not authorised")
 
         node = WorkflowNode(
             workflow_id=workflow.id,
@@ -61,25 +55,17 @@ class WorkflowNodeService:
         current_user: User,
     ) -> list[WorkflowNode]:
 
-        workflow = await self.workflow_repository.get_by_id(
-            workflow_id
-        )
+        workflow = await self.workflow_repository.get_by_id(workflow_id)
 
         if workflow is None:
             raise ResourceNotFoundError("Workflow not found")
 
-        workspace = await self.workspace_repository.get_by_id(
-            workflow.workspace_id
-        )
+        workspace = await self.workspace_repository.get_by_id(workflow.workspace_id)
 
         if workspace is None:
             raise ResourceNotFoundError("Workspace not found")
 
         if workspace.user_id != current_user.id:
-            raise AuthorizationError(
-                "You're not authorised"
-            )
+            raise AuthorizationError("You're not authorised")
 
-        return await self.node_repository.get_by_workflow_id(
-            workflow_id
-        )
+        return await self.node_repository.get_by_workflow_id(workflow_id)

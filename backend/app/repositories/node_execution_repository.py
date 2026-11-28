@@ -46,9 +46,7 @@ class NodeExecutionRepository:
     ) -> list[NodeExecution]:
         result = await self.session.execute(
             select(NodeExecution)
-            .where(
-                NodeExecution.execution_id == execution_id
-            )
+            .where(NodeExecution.execution_id == execution_id)
             .order_by(NodeExecution.created_at.asc())
         )
 

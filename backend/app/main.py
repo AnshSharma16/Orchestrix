@@ -39,7 +39,5 @@ app.add_exception_handler(
 
 @app.get("/")
 async def root():
-    
-    return {
-        "message": "AI Workflow Automation API"
-    }
+
+    return {"message": "AI Workflow Automation API"}

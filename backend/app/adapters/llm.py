@@ -4,7 +4,6 @@ from app.adapters.base import NodeAdapter
 
 
 class LLMAdapter(NodeAdapter):
-
     async def execute(
         self,
         config: dict[str, Any],

@@ -35,16 +35,27 @@ _UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
 _QUIET_LOGGERS = ("httpx", "httpcore")  # INFO lines include full request URLs
 
 _SENSITIVE_KEY_PARTS = (
-    "password", "passwd", "secret", "token", "api_key", "apikey",
-    "authorization", "cookie", "credential", "database_url",
+    "password",
+    "passwd",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+    "authorization",
+    "cookie",
+    "credential",
+    "database_url",
 )
 # user:password@ inside URLs, in message text and tracebacks.
 _URL_CREDENTIALS = re.compile(r"(://[^/\s:@\"'\\]+):[^@\s/\"'\\]+@")
 
 # Attributes every LogRecord has; anything else came from `extra=`.
-_RESERVED = frozenset(
-    logging.LogRecord("", 0, "", 0, "", (), None).__dict__
-) | {"message", "asctime", "taskName", _CTX_ATTR}
+_RESERVED = frozenset(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {
+    "message",
+    "asctime",
+    "taskName",
+    _CTX_ATTR,
+}
 
 _context: ContextVar[dict[str, Any] | None] = ContextVar(
     "orchestrix_log_context", default=None
@@ -84,7 +95,9 @@ def configure_logging(level: str | int = "INFO", log_format: str = "console") ->
             existing.close()
 
     handler = _StdoutHandler()
-    handler.setFormatter(_JsonFormatter() if log_format == "json" else _ConsoleFormatter())
+    handler.setFormatter(
+        _JsonFormatter() if log_format == "json" else _ConsoleFormatter()
+    )
     handler.addFilter(_ContextFilter())
     setattr(handler, _HANDLER_MARK, True)
     root.addHandler(handler)
@@ -106,7 +119,9 @@ def _parse_level(level: str | int) -> int:
         return level
     name = str(level).strip().upper()
     if name not in _LEVELS:
-        raise ValueError(f"Unknown log level {level!r}; expected one of {list(_LEVELS)}")
+        raise ValueError(
+            f"Unknown log level {level!r}; expected one of {list(_LEVELS)}"
+        )
     return _LEVELS[name]
 
 

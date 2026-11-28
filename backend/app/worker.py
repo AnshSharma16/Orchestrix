@@ -1,4 +1,3 @@
-
 import asyncio
 
 from app.core.config import settings
@@ -17,6 +16,17 @@ async def process_one() -> bool:
 
     async with AsyncSessionLocal() as session:
         repository = WorkflowExecutionRepository(session)
+
+        recovered = await repository.recover_expired_jobs(
+            max_attempts=settings.JOB_MAX_ATTEMPTS,
+        )
+
+        if recovered:
+            await session.commit()
+            logger.warning(
+                "Expired workflow jobs recovered",
+                extra={"recovered_count": recovered},
+            )
 
         execution = await repository.claim_next(
             worker_id=settings.WORKER_ID,

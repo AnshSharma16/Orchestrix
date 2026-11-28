@@ -30,9 +30,7 @@ class WorkflowService:
         workspace_id: UUID,
         current_user: User,
     ) -> Workflow | None:
-        workspace = await self.workspace_repository.get_by_id(
-            workspace_id
-        )
+        workspace = await self.workspace_repository.get_by_id(workspace_id)
 
         if workspace is None:
             raise ResourceNotFoundError("Workspace not found")
@@ -53,9 +51,7 @@ class WorkflowService:
         workspace_id: UUID,
         current_user: User,
     ) -> list[Workflow] | None:
-        workspace = await self.workspace_repository.get_by_id(
-            workspace_id
-        )
+        workspace = await self.workspace_repository.get_by_id(workspace_id)
 
         if workspace is None:
             raise ResourceNotFoundError("Workspace not found")
@@ -63,9 +59,7 @@ class WorkflowService:
         if workspace.user_id != current_user.id:
             raise AuthorizationError("You're not authorised")
 
-        return await self.workflow_repository.get_by_workspace_id(
-            workspace_id
-        )
+        return await self.workflow_repository.get_by_workspace_id(workspace_id)
 
     async def publish(
         self,
@@ -73,9 +67,7 @@ class WorkflowService:
         workspace_id: UUID,
         current_user: User,
     ) -> WorkflowVersion:
-        workflow = await self.workflow_repository.get_by_id_for_update(
-            workflow_id
-        )
+        workflow = await self.workflow_repository.get_by_id_for_update(workflow_id)
 
         if workflow is None or workflow.workspace_id != workspace_id:
             raise ResourceNotFoundError("Workflow not found")

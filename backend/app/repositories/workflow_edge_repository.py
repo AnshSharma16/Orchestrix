@@ -26,9 +26,7 @@ class WorkflowEdgeRepository:
         edge_id: UUID,
     ) -> WorkflowEdge | None:
         result = await self.session.execute(
-            select(WorkflowEdge).where(
-                WorkflowEdge.id == edge_id
-            )
+            select(WorkflowEdge).where(WorkflowEdge.id == edge_id)
         )
 
         return result.scalar_one_or_none()
@@ -39,9 +37,7 @@ class WorkflowEdgeRepository:
     ) -> list[WorkflowEdge]:
         result = await self.session.execute(
             select(WorkflowEdge)
-            .where(
-                WorkflowEdge.workflow_id == workflow_id
-            )
+            .where(WorkflowEdge.workflow_id == workflow_id)
             .order_by(WorkflowEdge.created_at.asc())
         )
 

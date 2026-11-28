@@ -8,7 +8,6 @@ logger = get_logger(__name__)
 
 
 class NodeExecutor:
-
     async def execute(
         self,
         node: WorkflowNode,
@@ -22,9 +21,7 @@ class NodeExecutor:
                 "node_type": node.node_type,
             },
         )
-        adapter = AdapterFactory.get_adapter(
-            node.node_type
-        )
+        adapter = AdapterFactory.get_adapter(node.node_type)
 
         return await adapter.execute(
             node.config,

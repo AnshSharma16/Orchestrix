@@ -45,6 +45,4 @@ class WorkspaceService:
         self,
         current_user: User,
     ) -> list[Workspace]:
-        return await self.repository.get_by_user_id(
-            current_user.id
-        )
+        return await self.repository.get_by_user_id(current_user.id)

@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from app.models.workflow_edge import WorkflowEdge
@@ -54,15 +53,10 @@ class GraphValidator:
             adjacency[edge.source_node_id].append(edge.target_node_id)
             in_degree[edge.target_node_id] += 1
 
-        start_nodes = [
-            node_id for node_id, degree in in_degree.items()
-            if degree == 0
-        ]
+        start_nodes = [node_id for node_id, degree in in_degree.items() if degree == 0]
 
         if len(start_nodes) != 1:
-            raise GraphValidationError(
-                "Workflow must have exactly one starting node"
-            )
+            raise GraphValidationError("Workflow must have exactly one starting node")
 
         # Kahn's algorithm: reject directed cycles.
         queue = list(start_nodes)

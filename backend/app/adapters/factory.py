@@ -5,7 +5,6 @@ from app.adapters.webhook import WebhookAdapter
 
 
 class AdapterFactory:
-
     @staticmethod
     def get_adapter(node_type: str) -> NodeAdapter:
         if node_type == "webhook":
@@ -17,6 +16,4 @@ class AdapterFactory:
         if node_type == "condition":
             return ConditionAdapter()
 
-        raise ValueError(
-            f"Unsupported node type: {node_type}"
-        )
+        raise ValueError(f"Unsupported node type: {node_type}")

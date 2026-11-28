@@ -27,6 +27,7 @@ async def publish_test_workflow(db_session, workflow, user):
     )
     await db_session.flush()
 
+
 @pytest.mark.asyncio
 async def test_user_cannot_execute_another_users_workflow(
     db_session,
@@ -172,13 +173,12 @@ async def test_condition_true_branch(
 
     await service._execute_workflow(execution.id)
 
-    updated_execution = await service.execution_repository.get_by_id(
-        execution.id
-    )
+    updated_execution = await service.execution_repository.get_by_id(execution.id)
 
     assert updated_execution is not None
     assert updated_execution.status == ExecutionStatus.SUCCESS
     assert updated_execution.output_data == {"amount": 1500}
+
 
 @pytest.mark.asyncio
 async def test_does_not_execute_completed_execution(db_session):
@@ -219,7 +219,6 @@ async def test_does_not_execute_completed_execution(db_session):
 
     await publish_test_workflow(db_session, workflow, user)
 
-
     service = WorkflowExecutionService(db_session)
 
     execution = await service.start_execution(
@@ -240,9 +239,7 @@ async def test_does_not_execute_completed_execution(db_session):
 
     await service._execute_workflow(execution.id)
 
-    updated_execution = await service.execution_repository.get_by_id(
-        execution.id
-    )
+    updated_execution = await service.execution_repository.get_by_id(execution.id)
 
     assert updated_execution.status == ExecutionStatus.SUCCESS
 
@@ -275,10 +272,10 @@ async def test_does_not_execute_running_execution(db_session):
     await db_session.flush()
 
     node = WorkflowNode(
-    workflow_id=workflow.id,
-    node_type="webhook",
-    name="Test Node",
-    config={},
+        workflow_id=workflow.id,
+        node_type="webhook",
+        name="Test Node",
+        config={},
     )
 
     db_session.add(node)
@@ -305,18 +302,17 @@ async def test_does_not_execute_running_execution(db_session):
 
     await service._execute_workflow(execution.id)
 
-    updated_execution = await service.execution_repository.get_by_id(
-        execution.id
-    )
+    updated_execution = await service.execution_repository.get_by_id(execution.id)
 
     assert updated_execution.status == ExecutionStatus.RUNNING
+
 
 @pytest.mark.asyncio
 async def test_does_not_execute_failed_execution(db_session):
     user = User(
-    email=f"user-{uuid4().hex}@example.com",
-    username=f"user-{uuid4().hex}",
-    hashed_password="testing",
+        email=f"user-{uuid4().hex}@example.com",
+        username=f"user-{uuid4().hex}",
+        hashed_password="testing",
     )
 
     db_session.add(user)
@@ -339,10 +335,10 @@ async def test_does_not_execute_failed_execution(db_session):
     await db_session.flush()
 
     node = WorkflowNode(
-    workflow_id=workflow.id,
-    node_type="webhook",
-    name="Test Node",
-    config={},
+        workflow_id=workflow.id,
+        node_type="webhook",
+        name="Test Node",
+        config={},
     )
 
     db_session.add(node)
@@ -369,18 +365,17 @@ async def test_does_not_execute_failed_execution(db_session):
 
     await service._execute_workflow(execution.id)
 
-    updated_execution = await service.execution_repository.get_by_id(
-        execution.id
-    )
+    updated_execution = await service.execution_repository.get_by_id(execution.id)
 
     assert updated_execution.status == ExecutionStatus.FAILED
+
 
 @pytest.mark.asyncio
 async def test_successful_node_execution(db_session):
     user = User(
-    email=f"user-{uuid4().hex}@example.com",
-    username=f"user-{uuid4().hex}",
-    hashed_password="test",
+        email=f"user-{uuid4().hex}@example.com",
+        username=f"user-{uuid4().hex}",
+        hashed_password="test",
     )
 
     db_session.add(user)
@@ -435,6 +430,7 @@ async def test_successful_node_execution(db_session):
 
     assert node_execution.status == NodeExecutionStatus.SUCCESS
 
+
 @pytest.mark.asyncio
 async def test_execution_uses_published_snapshot_after_live_nodes_deleted(
     db_session,
@@ -483,17 +479,13 @@ async def test_execution_uses_published_snapshot_after_live_nodes_deleted(
     )
 
     await db_session.execute(
-        delete(WorkflowNode).where(
-            WorkflowNode.workflow_id == workflow.id
-        )
+        delete(WorkflowNode).where(WorkflowNode.workflow_id == workflow.id)
     )
     await db_session.flush()
 
     await service._execute_workflow(execution.id)
 
-    updated_execution = await service.execution_repository.get_by_id(
-        execution.id
-    )
+    updated_execution = await service.execution_repository.get_by_id(execution.id)
     node_executions = await service.list_node_executions(
         execution.id,
         user,
@@ -509,12 +501,13 @@ async def test_execution_uses_published_snapshot_after_live_nodes_deleted(
     assert node_execution.node_name == "Snapshot Node"
     assert node_execution.node_type == "webhook"
 
+
 @pytest.mark.asyncio
 async def test_lists_workflow_executions(db_session):
     user = User(
-    email=f"user-{uuid4().hex}@example.com",
-    username=f"user-{uuid4().hex}",
-    hashed_password="test",
+        email=f"user-{uuid4().hex}@example.com",
+        username=f"user-{uuid4().hex}",
+        hashed_password="test",
     )
 
     db_session.add(user)
@@ -537,10 +530,10 @@ async def test_lists_workflow_executions(db_session):
     await db_session.flush()
 
     node = WorkflowNode(
-    workflow_id=workflow.id,
-    node_type="webhook",
-    name="Test Node",
-    config={},
+        workflow_id=workflow.id,
+        node_type="webhook",
+        name="Test Node",
+        config={},
     )
 
     db_session.add(node)
@@ -562,8 +555,8 @@ async def test_lists_workflow_executions(db_session):
     )
 
     executions = await service.list_for_workflow(
-    workflow.id,
-    user,
+        workflow.id,
+        user,
     )
 
     assert len(executions) == 2
@@ -571,12 +564,13 @@ async def test_lists_workflow_executions(db_session):
     assert executions[0].workflow_id == workflow.id
     assert executions[1].workflow_id == workflow.id
 
+
 @pytest.mark.asyncio
 async def test_lists_node_executions(db_session):
     user = User(
-    email=f"user-{uuid4().hex}@example.com",
-    username=f"user-{uuid4().hex}",
-    hashed_password="test",
+        email=f"user-{uuid4().hex}@example.com",
+        username=f"user-{uuid4().hex}",
+        hashed_password="test",
     )
 
     db_session.add(user)
@@ -617,11 +611,10 @@ async def test_lists_node_executions(db_session):
     db_session.add_all([node1, node2])
     await db_session.flush()
 
-
     edge = WorkflowEdge(
-    workflow_id=workflow.id,
-    source_node_id=node1.id,
-    target_node_id=node2.id,
+        workflow_id=workflow.id,
+        source_node_id=node1.id,
+        target_node_id=node2.id,
     )
     db_session.add(edge)
     await db_session.flush()
@@ -651,6 +644,7 @@ async def test_lists_node_executions(db_session):
 
     assert node_executions[0].node_snapshot_id == node1.id
     assert node_executions[1].node_snapshot_id == node2.id
+
 
 @pytest.mark.asyncio
 async def test_node_retries_then_succeeds(
@@ -729,9 +723,7 @@ async def test_node_retries_then_succeeds(
 
     await service._execute_workflow(execution.id)
 
-    updated_execution = await service.execution_repository.get_by_id(
-        execution.id
-    )
+    updated_execution = await service.execution_repository.get_by_id(execution.id)
 
     node_executions = await service.list_node_executions(
         execution.id,
@@ -748,6 +740,7 @@ async def test_node_retries_then_succeeds(
     assert node_execution.status == NodeExecutionStatus.SUCCESS
     assert node_execution.attempt == 3
     assert attempts == 3
+
 
 @pytest.mark.asyncio
 async def test_node_fails_after_max_retries(
@@ -822,9 +815,7 @@ async def test_node_fails_after_max_retries(
 
     await service._execute_workflow(execution.id)
 
-    updated_execution = await service.execution_repository.get_by_id(
-        execution.id
-    )
+    updated_execution = await service.execution_repository.get_by_id(execution.id)
 
     node_executions = await service.list_node_executions(
         execution.id,

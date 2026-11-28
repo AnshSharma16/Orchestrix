@@ -23,9 +23,7 @@ class WorkspaceRepository:
         workspace_id: UUID,
     ) -> Workspace | None:
         result = await self.session.execute(
-            select(Workspace).where(
-                Workspace.id == workspace_id
-            )
+            select(Workspace).where(Workspace.id == workspace_id)
         )
 
         return result.scalar_one_or_none()
